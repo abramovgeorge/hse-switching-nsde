@@ -16,6 +16,7 @@ lr_scheduler:
 loss_function:
   _target_: src.loss.ExampleLoss
 trainer:
+  _target_: src.trainer.Trainer
   log_step: 50
   n_epochs: 100
   epoch_len: 500

@@ -1,0 +1,28 @@
+defaults:
+  - switching_sde@generator
+  - _self_
+_target_: src.model.SDEGAN
+discriminator:
+  _target_: src.model.Discriminator
+  func:
+    _target_: src.model.DiscriminatorFunc
+    module:
+      _target_: src.model.MLP
+      in_size: 17
+      out_size: 32
+      mlp_size: 16
+      num_layers: 1
+      output_activation:
+        _target_: torch.nn.Tanh
+  initial:
+    _target_: src.model.MLP
+    in_size: 2
+    out_size: 16
+    mlp_size: 16
+    num_layers: 1
+    output_activation:
+      _target_: torch.nn.Tanh
+  readout:
+    _target_: torch.nn.Linear
+    in_features: 16
+    out_features: 1

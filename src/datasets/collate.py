@@ -1,4 +1,5 @@
 import torch
+from torch.utils.data import default_collate
 
 
 def collate_fn(dataset_items: list[dict]):
@@ -14,12 +15,11 @@ def collate_fn(dataset_items: list[dict]):
             of the tensors.
     """
 
-    result_batch = {}
+    if "data_object" in dataset_items[0]:
+        return default_collate(dataset_items)
 
-    # example of collate_fn
-    result_batch["data_object"] = torch.vstack(
-        [elem["data_object"] for elem in dataset_items]
-    )
-    result_batch["labels"] = torch.tensor([elem["labels"] for elem in dataset_items])
-
-    return result_batch
+    return {
+        "ts": dataset_items[0]["ts"],
+        "xs": torch.stack([item["xs"] for item in dataset_items]),
+        "regimes": torch.stack([item["regimes"] for item in dataset_items]),
+    }

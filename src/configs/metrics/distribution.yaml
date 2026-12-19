@@ -1,0 +1,28 @@
+train: []
+inference: []
+distribution:
+  - _target_: src.metrics.W1Metric
+    name: W1
+  - _target_: src.metrics.KSStat
+    name: KS
+  - _target_: src.metrics.PICP
+    name: PICP80
+    prob: 0.80
+  - _target_: src.metrics.PICP
+    name: PICP95
+    prob: 0.95
+  - _target_: src.metrics.SampleMomentAE
+    name: SampleMeanDifference
+    p: 1
+  - _target_: src.metrics.SampleMomentAE
+    name: SampleVarDifference
+    p: 2
+    central: True
+  - _target_: src.metrics.MAE
+  - _target_: src.metrics.MSE
+  - _target_: src.metrics.OneTimeCovariance
+    name: OneTimeCovarianceTarget
+    key: xs
+  - _target_: src.metrics.OneTimeCovariance
+    name: OneTimeCovarianceSampled
+    key: fake_xs

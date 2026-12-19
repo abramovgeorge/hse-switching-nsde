@@ -1,4 +1,6 @@
 torch==2.2.0
+torchcde==0.2.5
+torchsde==0.2.6
 torchvision==0.17.0
 torchmetrics
 numpy==1.26.4

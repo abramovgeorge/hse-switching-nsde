@@ -117,6 +117,7 @@ class BaseTrainer:
 
         # define metrics
         self.metrics = metrics
+        self.distribution_metrics = metrics.get("distribution", [])
         self.train_metrics = MetricTracker(
             *self.config.writer.loss_names,
             "grad_norm",
@@ -126,6 +127,7 @@ class BaseTrainer:
         self.evaluation_metrics = MetricTracker(
             *self.config.writer.loss_names,
             *[m.name for m in self.metrics["inference"]],
+            *[m.name for m in self.distribution_metrics],
             writer=self.writer,
         )
 
@@ -263,6 +265,7 @@ class BaseTrainer:
         self.is_train = False
         self.model.eval()
         self.evaluation_metrics.reset()
+        real_paths, fake_paths = [], []
         with torch.no_grad():
             for batch_idx, batch in tqdm(
                 enumerate(dataloader),
@@ -273,6 +276,22 @@ class BaseTrainer:
                     batch,
                     metrics=self.evaluation_metrics,
                 )
+                if self.distribution_metrics:
+                    real_paths.append(batch["xs"])
+                    if "fake_xs" in batch:
+                        fake_paths.append(batch["fake_xs"])
+            if self.distribution_metrics:
+                xs = torch.cat(real_paths)
+                if fake_paths:
+                    fake_xs = torch.cat(fake_paths)
+                else:
+                    with torch.random.fork_rng(
+                        devices=[xs.device] if xs.is_cuda else []
+                    ):
+                        fake_xs = self.model.sample(batch["ts"], xs[:, 0])["xs"]
+                for metric in self.distribution_metrics:
+                    value = metric(xs=xs, fake_xs=fake_xs)
+                    self.evaluation_metrics.update(metric.name, value)
             self.writer.set_step(epoch * self.epoch_len, part)
             self._log_scalars(self.evaluation_metrics)
             self._log_batch(

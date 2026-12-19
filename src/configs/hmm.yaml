@@ -1,0 +1,30 @@
+defaults:
+  - model: switching_sde
+  - writer: cometml
+  - metrics: distribution
+  - datasets: switching_ou
+  - dataloader: switching_ou
+  - transforms: empty
+  - _self_
+optimizer:
+  _target_: torch.optim.Adam
+  lr: 1e-3
+lr_scheduler:
+  _target_: torch.optim.lr_scheduler.ConstantLR
+  factor: 1.0
+loss_function:
+  _target_: src.loss.HMMNLL
+trainer:
+  _target_: src.trainer.Trainer
+  log_step: 10
+  n_epochs: 50
+  epoch_len: null
+  device_tensors: ["xs", "ts"]
+  resume_from: null
+  device: auto
+  override: False
+  monitor: "min val_loss"
+  save_period: 5
+  early_stop: 10
+  save_dir: "saved"
+  seed: 1

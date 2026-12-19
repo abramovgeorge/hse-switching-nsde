@@ -1,0 +1,21 @@
+_target_: src.model.SwitchingSDE
+drift:
+  _target_: src.model.MLP
+  in_size: 1
+  out_size: ${..ctmc.n_regimes}
+  mlp_size: 32
+  num_layers: 2
+diffusion:
+  _target_: src.model.MLP
+  in_size: 1
+  out_size: ${..ctmc.n_regimes}
+  mlp_size: 32
+  num_layers: 2
+  output_activation:
+    _target_: torch.nn.Softplus
+ctmc:
+  _target_: src.model.CTMC
+  _convert_: all
+  n_regimes: 2
+  initial_rates: [1.0, 1.0]
+  pi: ${datasets.train.pi}

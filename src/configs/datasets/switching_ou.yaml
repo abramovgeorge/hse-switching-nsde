@@ -1,0 +1,28 @@
+train:
+  _target_: src.datasets.SwitchingOUDataset
+  _convert_: all
+  n_samples: 4096
+  n_steps: 200
+  dt: 0.05
+  x0: 0.0
+  theta: [2.0, 2.0]
+  mu: [-1.0, 1.0]
+  sigma: [0.3, 0.7]
+  Q:
+    - [-0.5, 0.5]
+    - [0.8, -0.8]
+  pi: [0.5, 0.5]
+  seed: 42
+val:
+  _target_: src.datasets.SwitchingOUDataset
+  _convert_: all
+  n_samples: 512
+  n_steps: ${datasets.train.n_steps}
+  dt: ${datasets.train.dt}
+  x0: ${datasets.train.x0}
+  theta: ${datasets.train.theta}
+  mu: ${datasets.train.mu}
+  sigma: ${datasets.train.sigma}
+  Q: ${datasets.train.Q}
+  pi: ${datasets.train.pi}
+  seed: 43
