@@ -1,3 +1,5 @@
+from hydra.utils import instantiate
+
 from src.metrics.tracker import MetricTracker
 from src.trainer.base_trainer import BaseTrainer
 
@@ -6,6 +8,11 @@ class Trainer(BaseTrainer):
     """
     Trainer class. Defines the logic of batch logging and processing.
     """
+
+    @staticmethod
+    def build_optimizer(model, config):
+        trainable_params = filter(lambda p: p.requires_grad, model.parameters())
+        return instantiate(config.optimizer, params=trainable_params)
 
     def process_batch(self, batch, metrics: MetricTracker):
         """

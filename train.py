@@ -45,15 +45,15 @@ def main(config):
     metrics = instantiate(config.metrics)
 
     # build optimizer, learning rate scheduler
-    trainable_params = filter(lambda p: p.requires_grad, model.parameters())
-    optimizer = instantiate(config.optimizer, params=trainable_params)
+    trainer_cls = get_class(config.trainer._target_)
+    optimizer = trainer_cls.build_optimizer(model, config)
     lr_scheduler = instantiate(config.lr_scheduler, optimizer=optimizer)
 
     # epoch_len = number of iterations for iteration-based training
     # epoch_len = None or len(dataloader) for epoch-based training
     epoch_len = config.trainer.get("epoch_len")
 
-    trainer = get_class(config.trainer._target_)(
+    trainer = trainer_cls(
         model=model,
         criterion=loss_function,
         metrics=metrics,

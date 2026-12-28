@@ -14,10 +14,10 @@ class DiscriminatorFunc(nn.Module):
         self.data_size = module.out_size // self.hidden_size - 1
 
     def forward(self, t, h):
-        t = t.expand(h.size(0), 1)
+        t = t.expand(h.shape[0], 1)
         th = torch.cat([t, h], dim=1)
 
-        return self.module(th).view(h.size(0), self.hidden_size, 1 + self.data_size)
+        return self.module(th).view(h.shape[0], self.hidden_size, 1 + self.data_size)
 
 
 class Discriminator(nn.Module):
@@ -49,5 +49,5 @@ class Discriminator(nn.Module):
         )
 
     def forward(self, xs, ts):
-        t = ts[None, :, None].expand(xs.size(0), -1, -1)
+        t = ts[None, :, None].expand(xs.shape[0], -1, -1)
         return self._compute(torch.cat([t, xs], dim=-1))

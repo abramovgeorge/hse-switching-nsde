@@ -20,8 +20,8 @@ class KSStat(TrajectoryMetric):
         real = xs.movedim(0, -1).contiguous().sort().values
         fake = fake_xs.movedim(0, -1).contiguous().sort().values
         grid = torch.cat([real, fake], dim=-1)
-        real_cdf = torch.searchsorted(real, grid, right=True) / real.size(-1)
-        fake_cdf = torch.searchsorted(fake, grid, right=True) / fake.size(-1)
+        real_cdf = torch.searchsorted(real, grid, right=True) / real.shape[-1]
+        fake_cdf = torch.searchsorted(fake, grid, right=True) / fake.shape[-1]
         return (real_cdf - fake_cdf).abs().amax(dim=-1)
 
 

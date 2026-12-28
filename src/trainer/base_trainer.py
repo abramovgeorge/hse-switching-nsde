@@ -3,6 +3,7 @@ from abc import abstractmethod
 import torch
 from numpy import inf
 from torch.nn.utils import clip_grad_norm_
+from torch.optim.swa_utils import AveragedModel
 from tqdm.auto import tqdm
 
 from src.datasets.data_utils import inf_loop
@@ -67,6 +68,10 @@ class BaseTrainer:
         self.log_step = config.trainer.get("log_step", 50)
 
         self.model = model
+        self.swa_start_epoch = self.cfg_trainer.get("swa_start_epoch")
+        self.swa_model = None
+        if self.swa_start_epoch is not None:
+            self.swa_model = AveragedModel(model)
         self.criterion = criterion
         self.optimizer = optimizer
         self.lr_scheduler = lr_scheduler
@@ -491,6 +496,9 @@ class BaseTrainer:
             "monitor_best": self.mnt_best,
             "config": self.config,
         }
+        if self.swa_model is not None and self.swa_model.n_averaged > 0:
+            state["swa_state_dict"] = self.swa_model.module.state_dict()
+            state["swa_n_averaged"] = self.swa_model.n_averaged.item()
         filename = str(self.checkpoint_dir / f"checkpoint-epoch{epoch}.pth")
         if not (only_best and save_best):
             torch.save(state, filename)
@@ -529,14 +537,18 @@ class BaseTrainer:
                 "of the checkpoint. This may yield an exception when state_dict is loaded."
             )
         self.model.load_state_dict(checkpoint["state_dict"])
+        if self.swa_model is not None and "swa_state_dict" in checkpoint:
+            self.swa_model.module.load_state_dict(checkpoint["swa_state_dict"])
+            self.swa_model.n_averaged.fill_(checkpoint["swa_n_averaged"])
 
         # load optimizer state from checkpoint only when optimizer type is not changed.
         if (
             checkpoint["config"]["optimizer"] != self.config["optimizer"]
             or checkpoint["config"]["lr_scheduler"] != self.config["lr_scheduler"]
+            or checkpoint["lr_scheduler"]["base_lrs"] != self.lr_scheduler.base_lrs
         ):
             self.logger.warning(
-                "Warning: Optimizer or lr_scheduler given in the config file is different "
+                "Warning: Optimizer, learning rate ratio or lr_scheduler is different "
                 "from that of the checkpoint. Optimizer and scheduler parameters "
                 "are not resumed."
             )

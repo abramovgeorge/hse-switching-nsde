@@ -11,7 +11,7 @@ discriminator:
       in_size: 17
       out_size: 32
       mlp_size: 16
-      num_layers: 1
+      num_layers: 3
       output_activation:
         _target_: torch.nn.Tanh
   initial:

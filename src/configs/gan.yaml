@@ -7,21 +7,40 @@ defaults:
   - transforms: empty
   - _self_
 writer:
-  loss_names: ["loss", "loss_d", "loss_adv", "loss_rf", "loss_rf_weighted"]
+  loss_names: ["loss", "loss_d", "loss_adv", "loss_rf"]
+datasets:
+  val:
+    n_samples: 2048
+model:
+  discriminator:
+    func:
+      module:
+        in_size: 33
+        out_size: 64
+        num_layers: 1
+    initial:
+      out_size: 32
+    readout:
+      in_features: 32
 optimizer:
   _target_: torch.optim.Adam
-  lr: 1e-4
+  lr: 0.0003
+  betas: [0.0, 0.9]
 lr_scheduler:
   _target_: torch.optim.lr_scheduler.ConstantLR
   factor: 1.0
 loss_function:
   _target_: src.loss.GANLoss
-  lambda_rf: 1.0
+  lambda_gp: 1.0
 trainer:
   _target_: src.trainer.GANTrainer
-  n_critic: 1
+  n_critic: 5
+  d_lr_ratio: 2.0
+  rf_lr_ratio: 10.0
+  swa_start_epoch: 75
   log_step: 10
-  n_epochs: 50
+  trajectory_log_period: 5
+  n_epochs: 150
   epoch_len: null
   device_tensors: ["xs", "ts"]
   resume_from: null
