@@ -73,26 +73,31 @@ class GANTrainer(Trainer):
 
     @torch.no_grad()
     def _log_trajectories(self, batch):
-        generator = self.model.generator
+        ts = batch["ts"]
+        if "regimes" in batch:
+            self._plot_trajectories("real_trajectories", ts, batch)
+
         with torch.random.fork_rng():
             torch.manual_seed(self.cfg_trainer.seed)
-            sample = generator.sample(batch["ts"], batch["xs"][:8, 0])
+            sample = self.model.generator.sample(ts, batch["xs"][:8, 0])
+        self._plot_trajectories("trajectories", ts, sample)
 
-        ts = batch["ts"].cpu().numpy()
-        xs = sample["xs"][:, :, 0].cpu().numpy()
-        regimes = sample["regimes"].cpu().numpy()
+    def _plot_trajectories(self, name, ts, sample):
+        ts = ts.cpu().numpy()
+        xs = sample["xs"][:8, :, 0].cpu().numpy()
+        regimes = sample["regimes"][:8].cpu().numpy()
         fig = Figure(figsize=(8, 4))
         canvas = FigureCanvasAgg(fig)
         ax = fig.subplots()
         for x, path in zip(xs, regimes):
             for i, r in enumerate(path):
                 ax.plot(ts[i : i + 2], x[i : i + 2], color=f"C{r}")
-        for r in range(generator.ctmc.n_regimes):
+        for r in range(self.model.generator.ctmc.n_regimes):
             ax.plot([], [], color=f"C{r}", label=f"Regime {r + 1}")
         ax.legend()
         canvas.draw()
         image = np.asarray(canvas.buffer_rgba())[:, :, :3].copy()
-        self.writer.add_image("trajectories", image)
+        self.writer.add_image(name, image)
 
     @torch.no_grad()
     def _clip_discriminator_weights(self):
